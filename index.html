@@ -1,0 +1,54 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>ReachInbox Onebox</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 24px; }
+      .tag { padding: 2px 6px; border-radius: 6px; background: #eef; margin-left: 8px; }
+      .row { border-bottom: 1px solid #eee; padding: 10px 0; }
+    </style>
+  </head>
+  <body>
+    <h2>Emails</h2>
+    <div>
+      <input id="q" placeholder="Search subject or body…" />
+      <input id="account" placeholder="accountId filter" />
+      <input id="folder" placeholder="folder filter" />
+      <button id="go">Search</button>
+    </div>
+    <div id="list"></div>
+
+    <script>
+      async function load(params = '') {
+        const res = await fetch('/api/emails' + (params ? '/search' + params : ''));
+        const data = await res.json();
+        const list = document.getElementById('list');
+        list.innerHTML = data.map(e => `
+          <div class="row">
+            <strong>${e.subject || '(no subject)'}</strong>
+            <span class="tag">${e.aiCategory || 'Uncategorized'}</span>
+            <div>From: ${e.from} | ${new Date(e.date).toLocaleString()}</div>
+            <button onclick="suggest('${e.id}')">Suggest Reply</button>
+          </div>
+        `).join('');
+      }
+      async function suggest(id) {
+        const res = await fetch('/api/emails/' + id + '/suggest-reply', { method: 'POST' });
+        const { reply } = await res.json();
+        alert(reply || 'No reply');
+      }
+      document.getElementById('go').onclick = () => {
+        const q = document.getElementById('q').value;
+        const account = document.getElementById('account').value;
+        const folder = document.getElementById('folder').value;
+        const params = new URLSearchParams();
+        if (q) params.set('q', q);
+        if (account) params.set('account', account);
+        if (folder) params.set('folder', folder);
+        load('?' + params.toString());
+      };
+      load();
+    </script>
+  </body>
+</html>
